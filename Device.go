@@ -95,6 +95,7 @@ type Device struct {
 
 type DeviceParams struct {
 	Xaddr              string
+	Scheme             string
 	EndpointRefAddress string
 	Username           string
 	Password           string
@@ -173,7 +174,7 @@ func NewDevice(params DeviceParams) (*Device, error) {
 	dev := new(Device)
 	dev.params = params
 	dev.endpoints = make(map[string]string)
-	dev.addEndpoint("Device", "http://"+dev.params.Xaddr+"/onvif/device_service")
+	dev.addEndpoint("Device", dev.deviceServiceScheme()+"://"+dev.params.Xaddr+"/onvif/device_service")
 
 	if dev.params.HttpClient == nil {
 		dev.params.HttpClient = new(http.Client)
@@ -192,6 +193,14 @@ func NewDevice(params DeviceParams) (*Device, error) {
 	return dev, nil
 }
 
+func (dev *Device) deviceServiceScheme() string {
+	if dev.params.Scheme == "" {
+		return "http"
+	}
+
+	return dev.params.Scheme
+}
+
 func (dev *Device) addEndpoint(Key, Value string) {
 	//use lowCaseKey
 	//make key having ability to handle Mixed Case for Different vendor devcie (e.g. Events EVENTS, events)
@@ -200,6 +209,9 @@ func (dev *Device) addEndpoint(Key, Value string) {
 	// Replace host with host from device params.
 	if u, err := url.Parse(Value); err == nil {
 		u.Host = dev.params.Xaddr
+		if dev.params.Scheme != "" {
+			u.Scheme = dev.params.Scheme
+		}
 		Value = u.String()
 	}
 
